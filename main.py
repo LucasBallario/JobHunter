@@ -1,5 +1,6 @@
 import requests
-
+import time
+import json 
 
 
 def get_posts():
@@ -48,3 +49,55 @@ if results is None:
     print('There is no post')
 else:
     print(results)   
+
+
+def pagination(post_id):
+   
+
+    params = {
+        'tags' : f'comment,story_{post_id}',
+        'hitsPerPage' : 100,
+    }
+    hits_list = []
+    
+    url = 'https://hn.algolia.com/api/v1/search_by_date'
+    response = requests.get(url,params=params)
+    if response.status_code == 200:
+        data = response.json()
+
+        pages = data['nbPages']
+        hits_list.extend(data['hits'])
+
+   
+    for page in range(1,pages + 1):
+        params['page'] = page
+        url = 'https://hn.algolia.com/api/v1/search_by_date'
+        response = requests.get(url,params=params)
+        time.sleep(1)
+        if response.status_code == 200:
+            data = response.json()
+            hits = data['hits']
+            hits_list.extend(hits)
+
+    
+    return hits_list
+
+def filter_comments(hits,post_id):
+    comments = []
+    for h in hits:
+        parentid = h['parent_id']
+        
+        if parentid == post_id:
+            comments.append(h)
+    
+    return comments
+
+def save_comments(comments):
+    with open('comments.json', 'w') as file:
+        json.dump(comments,file)
+
+def load_comments():
+    with open('comments.json','r') as file:
+        comments = json.load(file)
+
+    return comments
