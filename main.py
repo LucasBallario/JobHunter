@@ -1,6 +1,8 @@
 import requests
 import time
 import json 
+from bs4 import BeautifulSoup
+
 
 
 def get_posts():
@@ -87,7 +89,7 @@ def filter_comments(hits,post_id):
     for h in hits:
         parentid = h['parent_id']
         
-        if parentid == post_id:
+        if parentid == int(post_id):
             comments.append(h)
     
     return comments
@@ -101,3 +103,36 @@ def load_comments():
         comments = json.load(file)
 
     return comments
+
+def clean_comments(comments):
+    cleaned_list = []
+    
+    for c in comments:
+        html_text = c.get('comment_text')
+        if html_text is None:
+            continue
+        text = BeautifulSoup(html_text , "html.parser").get_text(separator='\n', strip=True)
+        cleaned_list.append({'id': c['objectID'], 'text': text})
+    return cleaned_list
+
+
+
+all_hits = pagination(results)
+print('Total traídos:', len(all_hits))
+
+# Tipos de los dos valores que se comparan en filter_comments
+print(type(all_hits[0]['parent_id']), type(results))
+
+comments = filter_comments(all_hits, results)
+print('Ofertas (primer nivel):', len(comments))
+
+cleaned = clean_comments(comments)
+print('Ofertas con texto:', len(cleaned))
+
+for item in cleaned[:3]:
+    print(item['id'])
+    print(item['text'])
+    print('-' * 40)
+
+con_restos = [i for i in cleaned if '<' in i['text'] or '&#' in i['text'] or '&amp;' in i['text']]
+print('Con restos de HTML:', len(con_restos))
