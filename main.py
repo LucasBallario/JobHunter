@@ -2,6 +2,9 @@ import requests
 import time
 import json 
 from bs4 import BeautifulSoup
+from pathlib import Path
+import os
+
 
 
 
@@ -46,11 +49,12 @@ def find_posts(hits):
     return None
 
 posts = get_posts()
-results = find_posts(posts)  
-if results is None:
+thread_id = find_posts(posts)  
+if thread_id is None:
     print('There is no post')
+    exit()
 else:
-    print(results)   
+    print(thread_id)   
 
 
 def pagination(post_id):
@@ -94,15 +98,25 @@ def filter_comments(hits,post_id):
     
     return comments
 
-def save_comments(comments):
-    with open('comments.json', 'w') as file:
+def build_name(thread_id):
+    check = os.path.exists(f'comments_{thread_id}.json')
+    if check:
+        return load_comments(thread_id)
+    else:
+        check_pagination = pagination(thread_id)
+        save_comments(check_pagination,thread_id)
+        return check_pagination
+
+
+def save_comments(comments,thread_id):
+    with open(f'comments_{thread_id}.json', 'w', encoding='utf-8') as file:
         json.dump(comments,file)
 
-def load_comments():
-    with open('comments.json','r') as file:
-        comments = json.load(file)
+def load_comments(thread_id):
+    with open(f'comments_{thread_id}.json','r', encoding='utf-8') as file:
+        hits = json.load(file)
 
-    return comments
+    return hits
 
 def clean_comments(comments):
     cleaned_list = []
@@ -117,13 +131,13 @@ def clean_comments(comments):
 
 
 
-all_hits = pagination(results)
+all_hits = build_name(thread_id)
 print('Total traídos:', len(all_hits))
 
 # Tipos de los dos valores que se comparan en filter_comments
-print(type(all_hits[0]['parent_id']), type(results))
+print(type(all_hits[0]['parent_id']), type(thread_id))
 
-comments = filter_comments(all_hits, results)
+comments = filter_comments(all_hits, thread_id)
 print('Ofertas (primer nivel):', len(comments))
 
 cleaned = clean_comments(comments)
